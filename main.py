@@ -1,17 +1,24 @@
 from typing import Optional
 from fastapi import Depends, FastAPI, HTTPException, Path, Query, Request
 from fastapi.encoders import jsonable_encoder
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.security import HTTPBearer
 from pydantic import BaseModel, Field
 from bd.database import Base, Session, engine
 from models.movie import Movie as ModelMovie
 from user_jwt import createToken, validateToken
-
 app = FastAPI(
     title="Aprendiendo FastAPi",
     description="Una api en los primeros pasos",
     version="0.0.1",
+)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 Base.metadata.create_all(bind=engine)

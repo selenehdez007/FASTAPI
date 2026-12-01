@@ -1,0 +1,42 @@
+ API de Películas con FastAPI, JWT y Frontend Web
+
+API REST desarrollada con FastAPI, SQLAlchemy, Pydantic y PyJWT, con autenticación mediante token JWT y operaciones CRUD para películas, desplegada en **Render** y consumida desde una interfaz web en HTML/JavaScript.
+
+ Características principales
+- Autenticación con JWT: endpoint `POST /login` para generar token JWT (`PyJWT`) y validación mediante `HTTPBearer`.
+- CRUD de películas: endpoints para consultar (`GET /movies`, `GET /movies/category`, `GET /movies/{id}`), crear (`POST /movies`), actualizar (`PUT /movies/{id}`) y eliminar (`DELETE /movies/{id}`).
+- CORS habilitado: configuración de `CORSMiddleware` en `main.py` para permitir peticiones desde el navegador.
+- Frontend consumidor: interfaz web en `frontend/index.html` que consume la API desplegada usando `fetch`.
+
+Estructura del proyecto
+```text
+FASTAPI/
+├── bd/
+│   ├── database.py
+│   └── movies.sqlite
+├── frontend/
+│   └── index.html
+├── models/
+│   └── movie.py
+├── main.py
+├── requirements.txt
+├── user_jwt.py
+└── README.md
+```
+
+Despliegue y enlaces
+- API desplegada (Render): `https://fastapi-30a8.onrender.com`
+- Documentación interactiva (Swagger UI):** `https://fastapi-30a8.onrender.com/docs`
+- Repositorio en GitHub: `https://github.com/selenehdez007/FASTAPI`
+
+Ejecución en local
+1. Activa tu entorno virtual (`vnv`) e instala dependencias si hace falta:
+   ```bash
+   .\vnv\Scripts\Activate.ps1
+   pip install -r requirements.txt
+   ```
+2. Levanta el servidor de FastAPI:
+   ```bash
+   uvicorn main:app --reload
+   ```
+3. Abre `http://127.0.0.1:8000/docs` para probar los endpoints o abre `frontend/index.html` en tu navegador.

@@ -1,8 +1,9 @@
+from pathlib import Path as FilePath
 from typing import Optional
 from fastapi import Depends, FastAPI, HTTPException, Path, Query, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.security import HTTPBearer
 from pydantic import BaseModel, Field
 from bd.database import Base, Session, engine
@@ -56,7 +57,8 @@ def login(user: User):
 
 @app.get("/", tags=["inicio"])
 def read_root():
-    return HTMLResponse("<h2>Hola mundo !</h2>")
+    frontend_index = FilePath(__file__).parent / "frontend" / "index.html"
+    return FileResponse(frontend_index)
 
 
 @app.get("/movies", tags=["Movies"], dependencies=[Depends(BearerJWT())])

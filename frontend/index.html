@@ -70,11 +70,11 @@
     <h2>2. Crear o actualizar película</h2>
     <div class="grid">
       <input id="movieId" type="number" placeholder="ID (solo para PUT)" />
-      <input id="title" type="text" placeholder="Título" required />
-      <input id="overview" type="text" placeholder="Sinopsis / descripción" required />
+      <input id="title" type="text" minlength="3" maxlength="60" placeholder="Título" required />
+      <input id="overview" type="text" minlength="3" maxlength="100" placeholder="Sinopsis / descripción" required />
       <input id="year" type="number" placeholder="Año (ej. 2024)" required />
       <input id="rating" type="number" step="0.1" min="1" max="10" placeholder="Calificación (1-10)" required />
-      <input id="category" type="text" placeholder="Categoría" required />
+      <input id="category" type="text" minlength="3" maxlength="50" placeholder="Categoría" required />
     </div>
     <button onclick="createMovie()">Crear (POST)</button>
     <button onclick="updateMovie()">Actualizar (PUT)</button>
@@ -89,12 +89,29 @@
   </div>
 
   <script>
-    // Reemplaza esta URL por la URL de tu API desplegada (sin barra al final)
-    const API_URL = "https://fastapi-30a8.onrender.com";
+    // Usa la misma API que sirve el frontend. Así se guarda en su base de datos.
+    const API_URL = window.location.protocol === "file:"
+      ? "http://127.0.0.1:8000"
+      : window.location.origin;
     let jwtToken = "";
 
     function setFeedback(text) {
       document.getElementById("feedback").textContent = text;
+    }
+
+    function formatApiError(data) {
+      if (typeof data.detail === "string") {
+        return data.detail;
+      }
+      if (Array.isArray(data.detail)) {
+        return data.detail.map(item => {
+          const field = Array.isArray(item.loc)
+            ? item.loc.filter(part => part !== "body").join(".")
+            : "";
+          return field ? `${field}: ${item.msg}` : item.msg;
+        }).join(" | ");
+      }
+      return JSON.stringify(data.detail || data);
     }
 
     function getHeaders() {
@@ -119,7 +136,7 @@
 
         if (!res.ok) {
           document.getElementById("authStatus").textContent = "Estado: Error al autenticar";
-          setFeedback(data.detail || "Credenciales inválidas");
+          setFeedback(formatApiError(data) || "Credenciales inválidas");
           return;
         }
 
@@ -146,7 +163,7 @@
         const container = document.getElementById("moviesContainer");
 
         if (!res.ok) {
-          container.innerHTML = `<p>Error ${res.status}: ${data.detail || JSON.stringify(data)}</p>`;
+          container.innerHTML = `<p>Error ${res.status}: ${escapeHtml(formatApiError(data))}</p>`;
           return;
         }
 
@@ -197,6 +214,26 @@
         rating: Number(document.getElementById("rating").value),
         category: document.getElementById("category").value.trim()
       };
+      if (payload.title.length < 3) {
+        setFeedback("El título debe tener al menos 3 caracteres.");
+        return null;
+      }
+      if (payload.overview.length < 3) {
+        setFeedback("La descripción debe tener al menos 3 caracteres.");
+        return null;
+      }
+      if (!payload.year) {
+        setFeedback("Ingresa un año válido.");
+        return null;
+      }
+      if (!payload.rating || payload.rating < 1 || payload.rating > 10) {
+        setFeedback("La calificación debe estar entre 1 y 10.");
+        return null;
+      }
+      if (payload.category.length < 3) {
+        setFeedback("La categoría debe tener al menos 3 caracteres.");
+        return null;
+      }
       if (includeId) {
         payload.id = Number(document.getElementById("movieId").value);
       }
@@ -205,6 +242,7 @@
 
     async function createMovie() {
       const payload = readMovieForm(false);
+      if (!payload) return;
       const res = await fetch(`${API_URL}/movies`, {
         method: "POST",
         headers: getHeaders(),
@@ -216,7 +254,7 @@
         clearForm();
         getMovies();
       } else {
-        setFeedback(`Error ${res.status}: ${data.detail || JSON.stringify(data)}`);
+        setFeedback(`Error ${res.status}: ${formatApiError(data)}`);
       }
     }
 
@@ -227,6 +265,7 @@
         return;
       }
       const payload = readMovieForm(true);
+      if (!payload) return;
       const res = await fetch(`${API_URL}/movies/${id}`, {
         method: "PUT",
         headers: getHeaders(),
@@ -238,7 +277,7 @@
         clearForm();
         getMovies();
       } else {
-        setFeedback(`Error ${res.status}: ${data.detail || JSON.stringify(data)}`);
+        setFeedback(`Error ${res.status}: ${formatApiError(data)}`);
       }
     }
 
@@ -252,7 +291,7 @@
         setFeedback(`Película #${id} eliminada.`);
         getMovies();
       } else {
-        setFeedback(`Error ${res.status}: ${data.detail || JSON.stringify(data)}`);
+        setFeedback(`Error ${res.status}: ${formatApiError(data)}`);
       }
     }
 

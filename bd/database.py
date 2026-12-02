@@ -1,14 +1,20 @@
 import os
 from sqlalchemy import create_engine
-from sqlalchemy.ext.declarative import declarative_base
-from sqlalchemy.orm.session import sessionmaker
+from sqlalchemy.orm import sessionmaker, declarative_base
 
-sqliteName = "movies.sqlite"
-base_dir = os.path.dirname(os.path.realpath(__file__))
-databaseUrl = f"sqlite:///{os.path.join(base_dir, sqliteName)}"
+DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./bd/movies.sqlite")
 
-engine = create_engine(databaseUrl, echo=True)
+# Ajusta el esquema si viene como postgres://
+if DATABASE_URL.startswith("postgres://"):
+    DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql://", 1)
 
-Session = sessionmaker(bind=engine)
+# Asegura SSL en conexiones a PostgreSQL si no viene especificado
+if DATABASE_URL.startswith("postgresql://") and "sslmode=" not in DATABASE_URL:
+    separator = "&" if "?" in DATABASE_URL else "?"
+    DATABASE_URL = f"{DATABASE_URL}{separator}sslmode=require"
 
+connect_args = {"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {}
+
+engine = create_engine(DATABASE_URL, connect_args=connect_args)
+Session = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 Base = declarative_base()
